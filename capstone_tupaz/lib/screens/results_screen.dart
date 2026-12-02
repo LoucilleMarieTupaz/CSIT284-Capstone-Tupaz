@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:capstone_tupaz/data/dummy_data.dart';
 import 'package:capstone_tupaz/models/review.dart';
+import 'package:capstone_tupaz/models/target.dart';
 import 'package:capstone_tupaz/services/review_service.dart';
 import 'package:capstone_tupaz/widgets/result_card.dart';
+
+enum ResultFilter {
+  all,
+  teachers,
+  events,
+}
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({super.key});
@@ -13,6 +20,7 @@ class ResultsScreen extends StatefulWidget {
 
 class _ResultsScreenState extends State<ResultsScreen> {
   late Future<List<Review>> reviewsFuture;
+  ResultFilter selectedFilter = ResultFilter.all;
 
   @override
   void initState() {
@@ -26,6 +34,21 @@ class _ResultsScreenState extends State<ResultsScreen> {
     });
   }
 
+  List<Target> get filteredTargets {
+    if (selectedFilter == ResultFilter.teachers) {
+      return dummyTargets
+          .where((target) => target.type == TargetType.teacher)
+          .toList();
+    }
+
+    if (selectedFilter == ResultFilter.events) {
+      return dummyTargets
+          .where((target) => target.type == TargetType.event)
+          .toList();
+    }
+
+    return dummyTargets;
+  }
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<Review>>(
@@ -34,7 +57,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Padding(
             padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(),
+            ),
           );
         }
 
@@ -57,11 +82,70 @@ class _ResultsScreenState extends State<ResultsScreen> {
         final reviews = snapshot.data ?? [];
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final target in dummyTargets)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Feedback Results',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                IconButton(
+                  onPressed: reload,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Refresh results',
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ResultFilter>(
+              segments: const [
+                ButtonSegment(
+                  value: ResultFilter.all,
+                  label: Text('All'),
+                  icon: Icon(Icons.grid_view),
+                ),
+                ButtonSegment(
+                  value: ResultFilter.teachers,
+                  label: Text('Teachers'),
+                  icon: Icon(Icons.person_outline),
+                ),
+                ButtonSegment(
+                  value: ResultFilter.events,
+                  label: Text('Events'),
+                  icon: Icon(Icons.event_outlined),
+                ),
+              ],
+
+              selected: {selectedFilter},
+
+              onSelectionChanged: (selection) {
+                setState(() {
+                  selectedFilter = selection.first;
+                });
+              },
+
+              showSelectedIcon: false,
+            ),
+            const SizedBox(height: 16),
+            if (filteredTargets.isEmpty)
+              const Center(
+                child: Text('No results found.'),
+              ),
+
+            for (final target in filteredTargets)
               ResultCard(
                 target: target,
-                reviews: reviews.where((r) => r.targetId == target.id).toList(),
+
+                reviews: reviews
+                    .where((review) =>
+                        review.targetId == target.id)
+                    .toList(),
               ),
           ],
         );
