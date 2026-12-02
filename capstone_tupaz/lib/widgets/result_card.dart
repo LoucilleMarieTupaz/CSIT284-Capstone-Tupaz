@@ -50,9 +50,11 @@ class ResultCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  count == 0 ? '–' : average.toStringAsFixed(2),
+                  count == 0
+                    ? 'No ratings yet'
+                    : average.toStringAsFixed(2),
                   style: const TextStyle(
-                    fontSize: 36,
+                    fontSize: 20,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

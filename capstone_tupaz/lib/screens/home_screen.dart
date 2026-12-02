@@ -1,7 +1,6 @@
-import 'package:capstone_tupaz/screens/results_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:capstone_tupaz/screens/results_screen.dart';
 import 'package:capstone_tupaz/screens/evaluate_screen.dart';
-
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,16 +36,46 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'Student Feedback Form',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/images/logo1.png',
+                      width: 75,
+                      height: 75,
+                      fit: BoxFit.contain,
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Student Feedback Form',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Rate a teacher or event. '
+                            'Your response is anonymous.',
+                            style: TextStyle(
+                              color: Colors.grey,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Rate a teacher or event. Your response is anonymous.',
-                  style: TextStyle(color: Colors.grey),
-                ),
-                const SizedBox(height: 16),
+
+                const SizedBox(height: 20),
+
                 Row(
                   children: [
                     tabButton('Evaluate', 0),
@@ -54,9 +83,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     tabButton('Results', 1),
                   ],
                 ),
+
                 const SizedBox(height: 16),
+
                 if (tab == 0)
-                  EvaluateScreen(onSubmitted: () => setState(() => tab = 1))
+                  EvaluateScreen(
+                    onSubmitted: () => setState(() => tab = 1),
+                  )
                 else
                   const ResultsScreen(),
               ],
