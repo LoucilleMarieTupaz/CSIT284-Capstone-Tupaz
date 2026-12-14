@@ -53,7 +53,7 @@ class AuthService {
       );
     } else {
       currentUser = AppUser(
-        name: 'Loucille Marie Tupaz',
+        name: 'Pansa Vosbein',
         email: cleanEmail.isEmpty ? 'student@university.edu' : cleanEmail,
         role: UserRole.student,
         idNumber: '2024-0019',
