@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:capstone_tupaz/screens/results_screen.dart';
+import 'package:capstone_tupaz/screens/admin_screen.dart';
 import 'package:capstone_tupaz/screens/evaluate_screen.dart';
+import 'package:capstone_tupaz/screens/profile_screen.dart';
+import 'package:capstone_tupaz/screens/results_screen.dart';
+import 'package:capstone_tupaz/services/auth_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -81,6 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     tabButton('Evaluate', 0),
                     const SizedBox(width: 8),
                     tabButton('Results', 1),
+                    const SizedBox(width: 8),
+                    tabButton('Profile', 2),
+                    if (AuthService.currentUser.isAdmin) ...[
+                      const SizedBox(width: 8),
+                      tabButton('Admin', 3),
+                    ],
                   ],
                 ),
 
@@ -90,8 +99,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   EvaluateScreen(
                     onSubmitted: () => setState(() => tab = 1),
                   )
+                else if (tab == 1)
+                  const ResultsScreen()
+                else if (tab == 2)
+                  const ProfileScreen()
                 else
-                  const ResultsScreen(),
+                  const AdminScreen(),
               ],
             ),
           ),

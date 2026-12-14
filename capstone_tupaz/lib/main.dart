@@ -1,4 +1,4 @@
-import 'package:capstone_tupaz/screens/home_screen.dart';
+import 'package:capstone_tupaz/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -14,7 +14,7 @@ class MyApp extends StatelessWidget {
       title: 'Student Feedback',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.deepPurple),
-      home: const HomeScreen(),
+      home: const LoginScreen(),
     );
   }
 }
