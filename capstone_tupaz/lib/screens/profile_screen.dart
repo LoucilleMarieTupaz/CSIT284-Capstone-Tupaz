@@ -100,17 +100,18 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('Department / Program'),
                   subtitle: Text(user.department),
                 ),
-              ListTile(
-                leading: const Icon(Icons.rate_review_outlined),
-                title: const Text('Evaluations Submitted (This Session)'),
-                trailing: Text(
-                  '${ReviewService.myIds.length}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+              if (!user.isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.rate_review_outlined),
+                  title: const Text('Evaluations Submitted (This Session)'),
+                  trailing: Text(
+                    '${ReviewService.myIds.length}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
                 ),
-              ),
               ListTile(
                 leading: const Icon(Icons.list_alt_outlined),
                 title: const Text('Available Teachers & Events'),

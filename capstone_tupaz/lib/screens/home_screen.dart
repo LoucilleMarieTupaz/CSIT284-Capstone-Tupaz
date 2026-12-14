@@ -31,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = AuthService.currentUser.isAdmin;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -51,22 +53,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     const SizedBox(width: 12),
 
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Student Feedback Form',
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Rate a teacher or event. '
-                            'Your response is anonymous.',
-                            style: TextStyle(
+                            isAdmin
+                                ? 'Manage teachers, events, and submitted feedback.'
+                                : 'Rate a teacher or event. Your response is anonymous.',
+                            style: const TextStyle(
                               color: Colors.grey,
                               fontSize: 13,
                             ),
@@ -79,32 +82,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 20),
 
-                Row(
-                  children: [
-                    tabButton('Evaluate', 0),
-                    const SizedBox(width: 8),
-                    tabButton('Results', 1),
-                    const SizedBox(width: 8),
-                    tabButton('Profile', 2),
-                    if (AuthService.currentUser.isAdmin) ...[
+                if (isAdmin) ...[
+                  Row(
+                    children: [
+                      tabButton('Admin', 0),
                       const SizedBox(width: 8),
-                      tabButton('Admin', 3),
+                      tabButton('Profile', 1),
                     ],
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                if (tab == 0)
-                  EvaluateScreen(
-                    onSubmitted: () => setState(() => tab = 1),
-                  )
-                else if (tab == 1)
-                  const ResultsScreen()
-                else if (tab == 2)
-                  const ProfileScreen()
-                else
-                  const AdminScreen(),
+                  ),
+                  const SizedBox(height: 16),
+                  if (tab == 0) const AdminScreen() else const ProfileScreen(),
+                ] else ...[
+                  Row(
+                    children: [
+                      tabButton('Evaluate', 0),
+                      const SizedBox(width: 8),
+                      tabButton('Results', 1),
+                      const SizedBox(width: 8),
+                      tabButton('Profile', 2),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (tab == 0)
+                    EvaluateScreen(
+                      onSubmitted: () => setState(() => tab = 1),
+                    )
+                  else if (tab == 1)
+                    const ResultsScreen()
+                  else
+                    const ProfileScreen(),
+                ],
               ],
             ),
           ),
