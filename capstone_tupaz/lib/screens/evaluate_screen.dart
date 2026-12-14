@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:capstone_tupaz/data/dummy_data.dart';
 import 'package:capstone_tupaz/models/review.dart';
 import 'package:capstone_tupaz/models/target.dart';
 import 'package:capstone_tupaz/services/review_service.dart';
+import 'package:capstone_tupaz/services/target_service.dart';
 
 class EvaluateScreen extends StatefulWidget {
   final VoidCallback onSubmitted;
@@ -27,15 +27,32 @@ class _EvaluateScreenState extends State<EvaluateScreen> {
   ];
 
   TargetType selectedType = TargetType.teacher;
-  Target selected = dummyTargets.first;
+  Target selected = TargetService.targets.first;
 
   int rating = 0;
   bool isSubmitting = false;
 
   final TextEditingController commentController =
       TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    TargetService.getTargets().then((loaded) {
+      if (!mounted) return;
+      final list = loaded.where((t) => t.type == selectedType).toList();
+      if (list.isNotEmpty && !list.any((t) => t.id == selected.id)) {
+        setState(() {
+          selected = list.first;
+        });
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
   List<Target> get filteredTargets {
-    return dummyTargets
+    return TargetService.targets
         .where((target) => target.type == selectedType)
         .toList();
   }
@@ -51,7 +68,7 @@ class _EvaluateScreenState extends State<EvaluateScreen> {
 
     final newType = types.first;
 
-    final targets = dummyTargets
+    final targets = TargetService.targets
         .where((target) => target.type == newType)
         .toList();
 

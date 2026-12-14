@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:capstone_tupaz/data/dummy_data.dart';
 import 'package:capstone_tupaz/models/review.dart';
 import 'package:capstone_tupaz/models/target.dart';
 import 'package:capstone_tupaz/services/review_service.dart';
+import 'package:capstone_tupaz/services/target_service.dart';
+
+class _AdminData {
+  const _AdminData({required this.reviews, required this.targets});
+
+  final List<Review> reviews;
+  final List<Target> targets;
+}
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -12,28 +19,189 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> {
-  late Future<List<Review>> reviewsFuture;
+  late Future<_AdminData> dataFuture;
 
   @override
   void initState() {
     super.initState();
-    reviewsFuture = ReviewService.getReviews();
+    dataFuture = _loadData();
+  }
+
+  Future<_AdminData> _loadData() async {
+    final results = await Future.wait([
+      ReviewService.getReviews(),
+      TargetService.getTargets(),
+    ]);
+    return _AdminData(
+      reviews: results[0] as List<Review>,
+      targets: results[1] as List<Target>,
+    );
   }
 
   void _reload() {
     setState(() {
-      reviewsFuture = ReviewService.getReviews();
+      dataFuture = _loadData();
     });
   }
 
-  Target? _findTarget(String targetId) {
-    for (final target in dummyTargets) {
+  Target? _findTarget(List<Target> targets, String targetId) {
+    for (final target in targets) {
       if (target.id == targetId) return target;
     }
     return null;
   }
 
-  Future<void> _confirmDelete(Review review) async {
+  Future<void> _showTargetDialog({Target? existing}) async {
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final subtitleController =
+        TextEditingController(text: existing?.subtitle ?? '');
+    TargetType type = existing?.type ?? TargetType.teacher;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(
+            existing == null
+                ? 'Add Teacher / Event'
+                : 'Edit ${existing.typeLabel}',
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (existing == null) ...[
+                  SegmentedButton<TargetType>(
+                    segments: const [
+                      ButtonSegment(
+                        value: TargetType.teacher,
+                        label: Text('Teacher'),
+                        icon: Icon(Icons.person_outline),
+                      ),
+                      ButtonSegment(
+                        value: TargetType.event,
+                        label: Text('Event'),
+                        icon: Icon(Icons.event_outlined),
+                      ),
+                    ],
+                    selected: {type},
+                    onSelectionChanged: (selection) {
+                      if (selection.isEmpty) return;
+                      setDialogState(() => type = selection.first);
+                    },
+                    showSelectedIcon: false,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Name',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: subtitleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Subject / Description',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (nameController.text.trim().isEmpty) return;
+                Navigator.of(context).pop(true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved != true) return;
+
+    try {
+      if (existing == null) {
+        await TargetService.addTarget(
+          name: nameController.text,
+          type: type,
+          subtitle: subtitleController.text,
+        );
+      } else {
+        await TargetService.updateTarget(
+          Target(
+            id: existing.id,
+            name: nameController.text.trim(),
+            type: type,
+            subtitle: subtitleController.text.trim(),
+          ),
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            existing == null ? 'Target added.' : 'Target updated.',
+          ),
+        ),
+      );
+      _reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save target.')),
+      );
+    }
+  }
+
+  Future<void> _confirmDeleteTarget(Target target) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Target'),
+        content: Text('Remove "${target.name}" from evaluation targets?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await TargetService.deleteTarget(target.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Target deleted.')),
+      );
+      _reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete target.')),
+      );
+    }
+  }
+
+  Future<void> _confirmDeleteReview(Review review) async {
     final id = review.id;
     if (id == null) return;
 
@@ -107,8 +275,8 @@ class _AdminScreenState extends State<AdminScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Review>>(
-      future: reviewsFuture,
+    return FutureBuilder<_AdminData>(
+      future: dataFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Padding(
@@ -133,7 +301,8 @@ class _AdminScreenState extends State<AdminScreen> {
           );
         }
 
-        final reviews = snapshot.data ?? [];
+        final reviews = snapshot.data?.reviews ?? [];
+        final targets = snapshot.data?.targets ?? [];
         final totalRating = reviews.fold<int>(0, (sum, r) => sum + r.rating);
         final avgRating = reviews.isEmpty
             ? '0.00'
@@ -166,9 +335,59 @@ class _AdminScreenState extends State<AdminScreen> {
                 const SizedBox(width: 8),
                 _statCard('Overall Avg', avgRating, Icons.star_outline),
                 const SizedBox(width: 8),
-                _statCard('Targets', '${dummyTargets.length}', Icons.groups_outlined),
+                _statCard('Targets', '${targets.length}', Icons.groups_outlined),
               ],
             ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Manage Teachers & Events',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => _showTargetDialog(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final target in targets)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: Icon(
+                    target.type == TargetType.teacher
+                        ? Icons.person_outline
+                        : Icons.event_outlined,
+                  ),
+                  title: Text(
+                    target.name,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text('${target.typeLabel} · ${target.subtitle}'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: 'Edit target',
+                        onPressed: () => _showTargetDialog(existing: target),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Delete target',
+                        onPressed: () => _confirmDeleteTarget(target),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 16),
             const Text(
               'Recent Submissions Moderation',
@@ -194,7 +413,8 @@ class _AdminScreenState extends State<AdminScreen> {
                       child: Text('${review.rating}★'),
                     ),
                     title: Text(
-                      _findTarget(review.targetId)?.name ?? review.targetId,
+                      _findTarget(targets, review.targetId)?.name ??
+                          review.targetId,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
@@ -205,7 +425,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       tooltip: 'Delete review',
-                      onPressed: () => _confirmDelete(review),
+                      onPressed: () => _confirmDeleteReview(review),
                     ),
                   ),
                 ),

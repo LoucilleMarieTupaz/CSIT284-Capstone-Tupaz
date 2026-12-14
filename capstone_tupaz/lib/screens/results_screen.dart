@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:capstone_tupaz/data/dummy_data.dart';
 import 'package:capstone_tupaz/models/review.dart';
 import 'package:capstone_tupaz/models/target.dart';
 import 'package:capstone_tupaz/services/review_service.dart';
+import 'package:capstone_tupaz/services/target_service.dart';
 import 'package:capstone_tupaz/widgets/result_card.dart';
 
 enum ResultFilter {
@@ -25,29 +25,34 @@ class _ResultsScreenState extends State<ResultsScreen> {
   @override
   void initState() {
     super.initState();
-    reviewsFuture = ReviewService.getReviews();
+    reviewsFuture = _load();
+  }
+
+  Future<List<Review>> _load() async {
+    await TargetService.getTargets();
+    return ReviewService.getReviews();
   }
 
   void reload() {
     setState(() {
-      reviewsFuture = ReviewService.getReviews();
+      reviewsFuture = _load();
     });
   }
 
   List<Target> get filteredTargets {
     if (selectedFilter == ResultFilter.teachers) {
-      return dummyTargets
+      return TargetService.targets
           .where((target) => target.type == TargetType.teacher)
           .toList();
     }
 
     if (selectedFilter == ResultFilter.events) {
-      return dummyTargets
+      return TargetService.targets
           .where((target) => target.type == TargetType.event)
           .toList();
     }
 
-    return dummyTargets;
+    return TargetService.targets;
   }
   @override
   Widget build(BuildContext context) {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:capstone_tupaz/data/dummy_data.dart';
 import 'package:capstone_tupaz/screens/login_screen.dart';
 import 'package:capstone_tupaz/services/auth_service.dart';
 import 'package:capstone_tupaz/services/review_service.dart';
+import 'package:capstone_tupaz/services/target_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -115,7 +115,7 @@ class ProfileScreen extends StatelessWidget {
                 leading: const Icon(Icons.list_alt_outlined),
                 title: const Text('Available Teachers & Events'),
                 trailing: Text(
-                  '${dummyTargets.length}',
+                  '${TargetService.targets.length}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
